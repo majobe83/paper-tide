@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PAPER TIDE</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,4 28,22 4,22' fill='%23fff8e8'/%3E%3Cpolygon points='6,23 26,23 22,28 10,28' fill='%23e89a7a'/%3E%3C/svg%3E" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #1a1621;
+      font-family: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      color: #fffaf2;
+      touch-action: none;
+    }
+    #canvas-wrap { position: fixed; inset: 0; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* Seamless Title Overlay */
+    #title-overlay {
+      position: fixed; inset: 0; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding-top: min(14vh, 110px);
+      transition: opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1), transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 10;
+    }
+    #title-overlay.hidden { opacity: 0; transform: translateY(-24px); pointer-events: none; }
+    .title-eyebrow {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: clamp(10px, 1.3vw, 12px);
+      letter-spacing: 0.42em;
+      text-transform: uppercase;
+      color: rgba(255, 246, 234, 0.78);
+      text-shadow: 0 2px 14px rgba(36, 20, 28, 0.45);
+      margin-bottom: 12px;
+    }
+    .title-main {
+      font-size: clamp(42px, 8.5vw, 92px);
+      font-weight: 400;
+      letter-spacing: 0.28em;
+      text-indent: 0.28em;
+      color: #fffbf4;
+      text-shadow: 0 4px 32px rgba(58, 28, 34, 0.42), 0 1px 2px rgba(30, 14, 18, 0.35);
+      line-height: 1.05;
+    }
+    .title-sub {
+      margin-top: 14px;
+      font-size: clamp(14px, 1.9vw, 19px);
+      font-style: italic;
+      letter-spacing: 0.06em;
+      color: rgba(255, 248, 238, 0.88);
+      text-shadow: 0 2px 16px rgba(30, 18, 24, 0.5);
+    }
+    #btn-begin {
+      pointer-events: auto;
+      margin-top: clamp(28px, 5vh, 52px);
+      padding: 13px 40px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 248, 236, 0.58);
+      background: rgba(255, 248, 236, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fffdf8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.32em;
+      text-indent: 0.32em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(30, 16, 22, 0.24), inset 0 1px 0 rgba(255,255,255,0.28);
+      transition: transform 0.35s ease, background 0.35s ease, box-shadow 0.35s ease;
+    }
+    #btn-begin:hover, #btn-begin:focus-visible {
+      background: rgba(255, 248, 236, 0.26);
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 12px 36px rgba(30, 16, 22, 0.32), 0 0 28px rgba(255, 230, 190, 0.35);
+      outline: none;
+    }
+    .title-hint {
+      margin-top: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 245, 232, 0.65);
+      text-shadow: 0 1px 8px rgba(24, 14, 18, 0.45);
+    }
+
+    /* Act Title Whisper */
+    #act-banner {
+      position: fixed; top: min(5.5vh, 36px); left: 50%; transform: translateX(-50%);
+      text-align: center; pointer-events: none; z-index: 9;
+      opacity: 0; transition: opacity 1.4s ease;
+    }
+    #act-banner.visible { opacity: 1; }
+    #act-banner .act-num {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 10px; letter-spacing: 0.38em; text-transform: uppercase;
+      color: rgba(255, 246, 232, 0.78);
+      text-shadow: 0 1px 10px rgba(10, 12, 24, 0.6);
+    }
+    #act-banner .act-name {
+      margin-top: 5px;
+      font-size: clamp(20px, 3vw, 30px);
+      font-weight: 400; letter-spacing: 0.16em;
+      color: #fffaf0;
+      text-shadow: 0 2px 22px rgba(10, 12, 24, 0.62);
+    }
+
+    /* Floating Sky-Poetry Caption (No RPG box!) */
+    #poetry-caption {
+      position: fixed; top: min(17vh, 128px); left: 50%; transform: translateX(-50%);
+      width: min(86vw, 680px);
+      text-align: center; pointer-events: none; z-index: 9;
+      font-size: clamp(16px, 2.3vw, 23px);
+      font-style: italic;
+      line-height: 1.5;
+      letter-spacing: 0.025em;
+      color: #fffcf5;
+      text-shadow: 0 2px 18px rgba(14, 14, 28, 0.78), 0 0 36px rgba(14, 14, 28, 0.45);
+      opacity: 0;
+      transition: opacity 1.1s ease, transform 1.1s ease;
+    }
+    #poetry-caption.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #poetry-caption:not(.visible) { transform: translateX(-50%) translateY(6px); }
+
+    /* Subtle Diegetic Prompt Whisper (bottom center, fades quickly) */
+    #whisper-hint {
+      position: fixed; bottom: max(22px, env(safe-area-inset-bottom, 18px)); left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none; z-index: 8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase;
+      color: rgba(255, 250, 240, 0.75);
+      text-shadow: 0 1px 10px rgba(10, 12, 22, 0.7);
+      opacity: 0; transition: opacity 0.9s ease;
+      white-space: normal; max-width: 86vw; text-align: center; line-height: 1.5;
+    }
+    #whisper-hint.visible { opacity: 1; }
+
+    /* Minimal Top-Right Corner Menu Button */
+    #corner-btn {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top, 14px));
+      right: max(14px, env(safe-area-inset-right, 14px));
+      width: 38px; height: 38px; border-radius: 999px;
+      border: 1px solid rgba(255, 250, 242, 0.28);
+      background: rgba(20, 18, 28, 0.24);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      color: rgba(255, 250, 242, 0.88);
+      cursor: pointer; z-index: 25;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.25s ease, border-color 0.25s ease, opacity 0.4s ease;
+      opacity: 0.72;
+    }
+    #corner-btn:hover { opacity: 1; background: rgba(20, 18, 28, 0.46); border-color: rgba(255, 250, 242, 0.5); }
+
+    /* Minimal Glassmorphic Pause / Chapters Drawer */
+    #menu-drawer {
+      position: fixed;
+      top: max(60px, calc(env(safe-area-inset-top, 14px) + 48px));
+      right: max(14px, env(safe-area-inset-right, 14px));
+      width: 240px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 248, 236, 0.22);
+      background: rgba(18, 19, 30, 0.68);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
+      z-index: 24;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    #menu-drawer.open { display: flex; }
+    .menu-label {
+      font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase;
+      color: rgba(255, 245, 230, 0.55); margin-top: 4px; margin-bottom: 2px;
+    }
+    .menu-item {
+      width: 100%; text-align: left; padding: 8px 11px; border-radius: 9px;
+      border: 1px solid rgba(255, 248, 236, 0.1);
+      background: rgba(255, 248, 236, 0.06);
+      color: #fffaf0; font-size: 13px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      transition: background 0.2s ease;
+    }
+    .menu-item:hover { background: rgba(255, 248, 236, 0.16); }
+    .menu-controls {
+      margin-top: 6px; padding-top: 8px;
+      border-top: 1px solid rgba(255, 248, 236, 0.12);
+      font-size: 11px; line-height: 1.55; color: rgba(255, 246, 234, 0.68);
+    }
+
+    /* Finale Ending Overlay */
+    #finale-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 15;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px;
+      opacity: 0; transition: opacity 2.6s ease;
+    }
+    #finale-overlay.visible { opacity: 1; pointer-events: auto; }
+    .finale-title {
+      font-size: clamp(30px, 6vw, 62px);
+      font-weight: 400; letter-spacing: 0.3em; text-indent: 0.3em;
+      color: #fffdf7;
+      text-shadow: 0 4px 32px rgba(90, 48, 24, 0.45);
+    }
+    .finale-dedication {
+      margin-top: 18px; max-width: 520px;
+      font-size: clamp(15px, 2vw, 20px); font-style: italic; line-height: 1.65;
+      color: rgba(255, 251, 242, 0.92);
+      text-shadow: 0 2px 18px rgba(48, 26, 16, 0.5);
+    }
+    #btn-replay {
+      margin-top: 34px; padding: 11px 32px; border-radius: 999px;
+      border: 1px solid rgba(255, 250, 240, 0.6);
+      background: rgba(255, 250, 240, 0.18);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      color: #fffdf7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px; letter-spacing: 0.28em; text-indent: 0.28em; text-transform: uppercase;
+      cursor: pointer;
+    }
+    #btn-replay:hover { background: rgba(255, 250, 240, 0.3); }
+
+    /* Minimal Touch Controls (only visible on touch/mobile once playing) */
+    #touch-ui {
+      position: fixed; inset: 0; pointer-events: none; z-index: 12;
+      opacity: 0; transition: opacity 0.6s ease;
+      display: none;
+    }
+    #touch-ui.active { display: block; opacity: 1; }
+    #touch-stick-zone {
+      position: fixed; left: 0; bottom: 0; width: 46vw; height: 48vh;
+      pointer-events: auto;
+    }
+    #touch-stick-base {
+      position: fixed; left: max(22px, env(safe-area-inset-left, 20px));
+      bottom: max(24px, env(safe-area-inset-bottom, 22px));
+      width: 96px; height: 96px; border-radius: 999px;
+      border: 1px solid rgba(255, 250, 242, 0.28);
+      background: rgba(255, 250, 242, 0.08);
+      pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #touch-stick-knob {
+      width: 38px; height: 38px; border-radius: 999px;
+      background: rgba(255, 250, 242, 0.42);
+      border: 1px solid rgba(255, 250, 242, 0.7);
+      transition: transform 0.06s linear;
+    }
+    .touch-actions {
+      position: fixed;
+      right: max(18px, env(safe-area-inset-right, 18px));
+      bottom: max(24px, env(safe-area-inset-bottom, 22px));
+      display: flex; gap: 14px; pointer-events: auto;
+    }
+    .touch-btn {
+      width: 68px; height: 68px; border-radius: 999px;
+      border: 1px solid rgba(255, 250, 242, 0.42);
+      background: rgba(255, 250, 242, 0.14);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      color: #fffdf7;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 10px; font-weight: 600; letter-spacing: 0.18em; text-indent: 0.18em;
+      text-transform: uppercase;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 22px rgba(0,0,0,0.22);
+    }
+    .touch-btn.pressed {
+      background: rgba(255, 232, 186, 0.38);
+      border-color: rgba(255, 244, 214, 0.9);
+      transform: scale(0.95);
+    }
+    @media (max-width: 900px) { #whisper-hint { bottom: 124px; font-size: 10px; } }
+    @media (max-height: 440px) {
+      #title-overlay { padding-top: 24px; }
+      #btn-begin { margin-top: 18px; padding: 10px 30px; }
+      #poetry-caption { top: 18px; font-size: 15px; }
+      #act-banner { top: 14px; }
+      #touch-stick-base { width: 78px; height: 78px; }
+      .touch-btn { width: 58px; height: 58px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <div id="title-overlay">
+    <div class="title-eyebrow">An Interactive Poem</div>
+    <h1 class="title-main">PAPER TIDE</h1>
+    <div class="title-sub">Carry the last letter to the Mirror Sea</div>
+    <button id="btn-begin" type="button">Begin</button>
+    <div class="title-hint">Move · Hold Jump to Glide · Sing to Awaken</div>
+  </div>
+
+  <div id="act-banner">
+    <div class="act-num" id="act-num">Act I</div>
+    <div class="act-name" id="act-name">The Flooded Meadow</div>
+  </div>
+
+  <div id="poetry-caption" aria-live="polite"></div>
+  <div id="whisper-hint"></div>
+
+  <button id="corner-btn" type="button" aria-label="Chapters and Audio">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
+      <line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/>
+      <line x1="2.5" y1="8" x2="13.5" y2="8"/>
+      <line x1="2.5" y1="11.5" x2="13.5" y2="11.5"/>
+    </svg>
+  </button>
+
+  <div id="menu-drawer">
+    <div class="menu-label">Audio</div>
+    <button class="menu-item" id="btn-mute" type="button"><span>Sound &amp; Voice</span><span id="mute-state">On</span></button>
+    <div class="menu-label">Chapters</div>
+    <button class="menu-item" data-act="1" type="button"><span>I · Flooded Meadow</span><span>Dawn</span></button>
+    <button class="menu-item" data-act="2" type="button"><span>II · Sunken Conservatory</span><span>Gold</span></button>
+    <button class="menu-item" data-act="3" type="button"><span>III · Undertow Storm</span><span>Tempest</span></button>
+    <button class="menu-item" data-act="4" type="button"><span>IV · The Mirror Sea</span><span>Sunrise</span></button>
+    <div class="menu-controls">
+      <strong>Move:</strong> A/D or ←/→<br/>
+      <strong>Jump / Paper-Glide:</strong> Space / W / ↑ (hold in air)<br/>
+      <strong>Sing / Resonance:</strong> Shift / E / Click
+    </div>
+  </div>
+
+  <div id="finale-overlay">
+    <div class="finale-title">PAPER TIDE</div>
+    <div class="finale-dedication">
+      “Sail safe, my love. I will keep living until the tide brings us home.”
+    </div>
+    <button id="btn-replay" type="button">Return to Dawn</button>
+  </div>
+
+  <div id="touch-ui">
+    <div id="touch-stick-zone"></div>
+    <div id="touch-stick-base"><div id="touch-stick-knob"></div></div>
+    <div class="touch-actions">
+      <button class="touch-btn" id="touch-sing" type="button">Sing</button>
+      <button class="touch-btn" id="touch-glide" type="button">Glide</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

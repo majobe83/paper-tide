@@ -1,0 +1,95 @@
+{
+  "voice": "en-US-AvaNeural",
+  "lines": [
+    {
+      "id": "vo_01_pier",
+      "act": 1,
+      "x": 4,
+      "text": "When the tide came into the valley, I thought it would take everything we built."
+    },
+    {
+      "id": "vo_02_arches",
+      "act": 1,
+      "x": 26,
+      "text": "Instead, it turned the stone paths into mirrors, and left only the quiet between us."
+    },
+    {
+      "id": "vo_03_lilies",
+      "act": 1,
+      "x": 56,
+      "text": "I folded the last page you left on the table into a small white boat. It still smells like cedar and rain."
+    },
+    {
+      "id": "vo_04_meadow_end",
+      "act": 1,
+      "x": 86,
+      "text": "If I carry it far enough east, maybe the water will know where to take it."
+    },
+    {
+      "id": "vo_05_conservatory",
+      "act": 2,
+      "x": 108,
+      "text": "We used to sit beneath the high arches and listen to the wind play the broken strings."
+    },
+    {
+      "id": "vo_06_chime_bridge",
+      "act": 2,
+      "x": 136,
+      "text": "You told me every song leaves a shape in the air, long after the hands stop moving."
+    },
+    {
+      "id": "vo_07_thermals",
+      "act": 2,
+      "x": 168,
+      "text": "I still catch myself turning to tell you how the gold light falls across the keys."
+    },
+    {
+      "id": "vo_08_conservatory_end",
+      "act": 2,
+      "x": 196,
+      "text": "Grief isn't the silence. It's reaching for a harmony that answers back in memory."
+    },
+    {
+      "id": "vo_09_storm_enter",
+      "act": 3,
+      "x": 218,
+      "text": "Then the sky remembers how heavy it is."
+    },
+    {
+      "id": "vo_10_leewall",
+      "act": 3,
+      "x": 248,
+      "text": "Hold behind the stone. Let the wind pass. You don't have to be stronger than the sea."
+    },
+    {
+      "id": "vo_11_undertow",
+      "act": 3,
+      "x": 282,
+      "text": "I was so afraid that letting go meant forgetting the sound of your laugh."
+    },
+    {
+      "id": "vo_12_lighthouse",
+      "act": 3,
+      "x": 314,
+      "text": "Ring the bell once more. Even the darkest water breaks into light."
+    },
+    {
+      "id": "vo_13_mirror_sea",
+      "act": 4,
+      "x": 342,
+      "text": "Look how still it is out here. The stars are close enough to touch."
+    },
+    {
+      "id": "vo_14_lanterns",
+      "act": 4,
+      "x": 376,
+      "text": "I'm not leaving you behind. I'm giving you back to the morning."
+    },
+    {
+      "id": "vo_15_finale",
+      "act": 4,
+      "x": 410,
+      "text": "Sail safe, my love. I will keep living until the tide brings us home."
+    }
+  ]
+}
